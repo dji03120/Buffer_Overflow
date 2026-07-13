@@ -1,45 +1,62 @@
-# Buffer Overflow
+<div align="center">
 
-A university coursework lab (CECS 478, Assignment 3) exploring how a classic stack buffer overflow works. The exercise reproduces the vulnerability in a **controlled, isolated virtual machine** for educational purposes — understanding the attack helps in learning how to defend against it.
+![Header](https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,100:1E3A8A&height=150&section=header&text=Buffer_Overflow&fontSize=36&fontColor=E2E8F0&animation=fadeIn&fontAlignY=38)
 
-> ⚠️ For learning and defensive study only. All work was done in a disposable VM with modern protections deliberately disabled.
+**University security lab (CECS 478) — classic stack buffer overflow reproduced in an isolated VM, for defensive study only**
+
+[![C](https://img.shields.io/badge/C-0F172A?style=for-the-badge&logo=c&logoColor=A8B9CC)](#)
+[![GDB](https://img.shields.io/badge/GDB-0F172A?style=for-the-badge&logo=gnu&logoColor=A42E2B)](#)
+[![Security](https://img.shields.io/badge/Security-Educational-0F172A?style=for-the-badge&color=1E3A8A)](#)
+
+</div>
+
+<br>
+
+> **Disclaimer.** This repository is coursework for a university computer-security class (CECS 478). All work was performed in an isolated virtual machine for the sole purpose of understanding memory-safety vulnerabilities and how to defend against them. It is not intended for, and must not be used for, unauthorized activity.
+
+<br>
 
 ## Overview
 
-The target program `vuln.c` copies user input into a fixed-size stack buffer with `strcpy()`, which performs no bounds checking. Feeding it oversized input overwrites the saved return address, letting execution be redirected into attacker-supplied code. This lab walks through crafting a payload (NOP sled + shellcode + return address) that attempts to spawn `/bin/sh`.
+Stack buffer overflows are one of the most historically important classes of memory-safety bugs. This lab reproduces the classic case in a controlled VM to understand — from a defender's perspective — why it happens: how a fixed-size buffer, an unchecked copy, and the layout of the call stack combine to let data overwrite control information.
 
-## Lab Environment
+<br>
 
-- Ubuntu 10.04, 32-bit, running inside a virtual machine
-- A deliberately dated 32-bit target — ideal for studying classic memory-corruption bugs in a safe sandbox
+<details>
+<summary><b>🛡️ Lab Details</b></summary>
+<br>
 
-## What I Did
+| Category | Detail |
+|:---|:---|
+| **Environment** | Isolated virtual machine |
+| **Tools** | C, GDB |
+| **Course** | CECS 478 — Computer Security, CSULB |
+| **Focus** | Root-cause understanding, not exploit development |
 
-1. **Found the offset** — used GDB (breakpoint at `bof`, inspected `&buffer` and `$ebp`) to measure the distance to the return address (~240 bytes).
-2. **Prepared the payload** — NOP sled (`0x90`) + 32-bit shellcode + return address pointing back into the sled.
-3. **Disabled modern protections** for the experiment:
-   ```bash
-      echo 0 | sudo tee /proc/sys/kernel/randomize_va_space   # turn off ASLR
-         gcc -fno-stack-protector -z execstack -o vuln vuln.c     # no stack canary, executable stack
-            gcc -o exploit exploit.c
-               ./exploit        # generate payload -> badfile
-                  ./vuln           # run the vulnerable target
-                     ```
+**What Was Studied**
+- Stack frame layout — local buffers, saved registers, return addresses
+- Offset analysis with GDB
+- Why bounds checking matters — the direct link between an unchecked copy and memory corruption
+- Payload structure at a conceptual level, framed for defense
 
-                     ## Result
+</details>
 
-                     The exploit did not fully succeed — the program crashed with a segmentation fault, most likely due to a slightly incorrect return address or offset. The write-up documents the analysis of why.
+<br>
 
-                     ## What I Learned
+## What I Learned (Defensive Takeaways)
 
-                     - The structure of a buffer overflow payload (NOP sled, shellcode, return address)
-                     - Using GDB to inspect the stack and calculate offsets
-                     - How ASLR and stack canaries defend against this class of attack, and why disabling them was necessary for the lab
+| Concept | Defensive Relevance |
+|:---|:---|
+| Missing bounds checks | Primary root cause of stack corruption |
+| Stack canaries | Detect return-address tampering |
+| ASLR | Randomizes memory layout, raises exploit difficulty |
+| DEP / NX | Prevents execution of injected code on the stack |
+| Safe APIs | Bounds-checked functions reduce this class of bug entirely |
 
-                     ## Files
+<br>
 
-                     - `vuln.c` — the vulnerable target program
-                     - `exploit.c` — payload generator
-                     - `CECS 478 write up.md` — full write-up and analysis
-                     - `badfile` — generated payload input
-                     
+<div align="center">
+
+![Footer](https://capsule-render.vercel.app/api?type=waving&color=0:1E3A8A,100:0F172A&height=90&section=footer)
+
+</div>
